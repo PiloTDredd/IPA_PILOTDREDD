@@ -70,14 +70,9 @@ IPA PILOTDREDD основан на консольном [IPA Downloader](https:/
 - [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) — в Windows 10 (с версии 1903) и 11 уже есть; PowerShell 5.1 встроен в Windows.
 - Для установки на iPhone — драйвер Apple: приложение [«Apple Devices»](https://apps.microsoft.com/detail/9np83lwlpz9k) из Microsoft Store или iTunes. Для Wi-Fi — один раз подключить телефон кабелем и включить в «Apple Devices»/iTunes «Показывать этот iPhone при подключении к Wi-Fi».
 
-**Программа не запускается:**
-- *«Отказано в доступе по пути …\Logs»* — папка программы лежит там, куда нельзя писать. Перенесите её на Рабочий стол или в Документы.
-- *«Нельзя задать неизвестный член …»* (или другая ошибка XAML/WPF при запуске) — повреждён или урезан .NET Framework. Поставьте [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) и прогоните [.NET Framework Repair Tool](https://www.microsoft.com/download/details.aspx?id=30135) от Microsoft. Не помогло — в командной строке от имени администратора `DISM /Online /Cleanup-Image /RestoreHealth`, затем `sfc /scannow`, перезагрузка. На «облегчённых» сборках Windows может не помочь ничего, кроме обычной Windows.
-- Другое — создайте [Issue](../../issues) со скриншотом ошибки и версией Windows (Win+R → `winver`).
+### ❓ Что-то не работает? → [Частые вопросы и проблемы (FAQ)](docs/FAQ.md)
 
-**«Система Windows защитила ваш компьютер»** — у программы нет платной цифровой подписи. Нажмите «Подробнее» → «Выполнить в любом случае».
-
-**Антивирус пишет «вирус или нежелательная программа»** — это ложное срабатывание: `IPA_PILOTDREDD.exe` — маленький запускатор с открытым исходником ([tools/Launcher/Launcher.cs](tools/Launcher/Launcher.cs)), который выполняет `IPA_Dredd.ps1` встроенным в Windows PowerShell. С 4.5.1 релизы собираются на серверах GitHub из этого репозитория, а у архива есть подпись происхождения — проверить: `gh attestation verify IPA_PILOTDREDD_<версия>_portable.zip -R PiloTDredd/IPA_PILOTDREDD`. Если exe заблокирован, запускайте `Start_IPA_Dredd_Windows.bat` и пришлите название угрозы из «Безопасность Windows» → «Журнал защиты» в [Issues](../../issues).
+Там решения: программа не запускается («Отказано в доступе», «Нельзя задать неизвестный член…»), «Система Windows защитила ваш компьютер», антивирус ругается на exe, iPhone не виден, вход в Apple ID, «Нужна iOS N», «Удалено из App Store» и другое.
 
 ## Безопасность
 
@@ -86,7 +81,7 @@ IPA PILOTDREDD основан на консольном [IPA Downloader](https:/
 - Программа обращается только к серверам Apple, публичному iTunes Lookup (иконки и версии) и GitHub (компоненты, проверка новых версий, списки приложений). Телеметрии нет. Список приложений с iPhone читается локально и никуда не отправляется и не сохраняется.
 - Не публикуйте свои IPA: внутри файла записан Apple ID покупателя.
 
-Подробнее — [docs/SECURITY.md](docs/SECURITY.md).
+Подробнее — [docs/SECURITY.md](docs/SECURITY.md). Антивирус ругается на exe — см. [FAQ](docs/FAQ.md#программа-не-запускается).
 
 ## Горячие клавиши
 
