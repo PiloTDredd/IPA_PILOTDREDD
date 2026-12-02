@@ -128,6 +128,38 @@
   </Style>
 
   <!-- Навигация (Tag = символ Segoe MDL2) -->
+  <!-- Пункт меню-ссылка (открывает браузер): выглядит как NavButton, но не выбирается. -->
+  <Style x:Key="NavLinkButton" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Margin" Value="8,1"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="12,9">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="22"
+                         VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+              <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" TextBlock.Foreground="{TemplateBinding Foreground}" TextBlock.FontSize="15"/>
+              <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="6,1,0,0"
+                         VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" Opacity="0.7"/>
+            </StackPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="{DynamicResource Brush.Hover}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="Background" Value="{DynamicResource Brush.Hover}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="NavButton" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
     <Setter Property="GroupName" Value="Nav"/>

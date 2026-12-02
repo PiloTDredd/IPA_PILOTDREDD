@@ -7,6 +7,8 @@
   "Nav.Accounts": "Apple ID",
   "Nav.Settings": "Настройки",
   "Nav.Diagnostics": "Диагностика",
+  "Nav.Faq": "Частые вопросы",
+  "Nav.FaqHint": "Решения частых проблем — откроется в браузере",
 
   "Page.Dashboard.Title": "Главная",
   "Page.Dashboard.Subtitle": "Состояние окружения, аккаунт, устройства и последние операции",

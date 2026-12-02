@@ -109,6 +109,8 @@
           <RadioButton x:Name="NavAccounts" x:Uid="Nav.Accounts" Style="{StaticResource NavButton}" Tag="&#xE77B;" Visibility="Collapsed"/>
           <RadioButton x:Name="NavSettings" x:Uid="Nav.Settings" Style="{StaticResource NavButton}" Tag="&#xE713;"/>
           <RadioButton x:Name="NavDiagnostics" x:Uid="Nav.Diagnostics" Style="{StaticResource NavButton}" Tag="&#xE9D9;"/>
+          <!-- «Частые вопросы»: docs/FAQ.md на GitHub в браузере (4.7.1) -->
+          <Button x:Name="NavFaq" x:Uid="Nav.Faq" Style="{StaticResource NavLinkButton}" Tag="&#xE897;" ToolTip="@Nav.FaqHint"/>
         </StackPanel>
 
         <!-- Аккаунт: буква-аватарка, по клику — страница Apple ID -->

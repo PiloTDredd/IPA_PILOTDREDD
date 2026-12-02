@@ -34,10 +34,25 @@ trap {
         exit 1
     }
     try {
-        Add-Type -AssemblyName PresentationFramework
-        [void][System.Windows.MessageBox]::Show("IPA PILOTDREDD could not start:`n`n$msg", 'IPA PILOTDREDD', 'OK', 'Error')
+        # Понятный текст и ссылка на FAQ (src/Startup.ps1); если он сам не загрузился — прежнее окно.
+        if (Get-Command Show-DreddStartupError -ErrorAction SilentlyContinue) {
+            $problem = Get-DreddStartupProblem -Exception $_.Exception -FolderWritable (Test-DreddFolderWritable $PSScriptRoot)
+            Show-DreddStartupError -Problem $problem -Raw $msg -AppRoot $PSScriptRoot
+        } else {
+            Add-Type -AssemblyName PresentationFramework
+            [void][System.Windows.MessageBox]::Show("IPA PILOTDREDD could not start:`n`n$msg", 'IPA PILOTDREDD', 'OK', 'Error')
+        }
     } catch { Write-Error $msg }
     exit 1
+}
+
+. (Join-Path $PSScriptRoot 'src/Startup.ps1')
+if (-not ($SelfTest -or $Screenshot)) {
+    if (Test-DreddRunFromArchive $PSScriptRoot) { Show-DreddArchiveWarning -AppRoot $PSScriptRoot }
+    # Папка только для чтения: дальше упадёт создание Logs/Files — сообщаем сразу и понятно (trap выше).
+    if (-not (Test-DreddFolderWritable $PSScriptRoot)) {
+        throw (New-Object System.UnauthorizedAccessException ("Access to the path '{0}' is denied." -f $PSScriptRoot))
+    }
 }
 
 # WPF требует STA. Windows PowerShell 5.1 с -File запускается в STA; на всякий случай перезапускаемся.
@@ -97,6 +112,7 @@ $script:UI.NavDevices.Add_Checked({ Safe { if ($script:CurrentPage -ne 'Devices'
 $script:UI.NavAccounts.Add_Checked({ Safe { if ($script:CurrentPage -ne 'Accounts') { Show-DreddPage 'Accounts' } } })
 $script:UI.NavSettings.Add_Checked({ Safe { if ($script:CurrentPage -ne 'Settings') { Show-DreddPage 'Settings' } } })
 $script:UI.NavDiagnostics.Add_Checked({ Safe { if ($script:CurrentPage -ne 'Diagnostics') { Show-DreddPage 'Diagnostics' } } })
+$script:UI.NavFaq.Add_Click({ Safe { Open-DreddUrl (Get-DreddFaqUrl) } })
 
 $script:UI.LogErrorsOnly.Add_Click({ Safe { Update-DreddLogView } })
 $script:UI.LogClearBtn.Add_Click({ Safe { $script:LogLines.Clear(); $script:UI.LogBox.Clear(); $script:UI.LogLastLine.Text = '' } })

@@ -841,7 +841,7 @@ Test 'ipatool update that cannot replace the file leaves everything as it was' {
     Assert-False $r.Ok 'update must fail when the file cannot be replaced.'
     Assert-Equal 'Err.UpdateInstall' $r.ErrorKey
     # Текст ошибки .NET зависит от языка Windows: английский или русский.
-    Assert-Match $r.Message '(used by another process|используется другим процессом)' "the failure must come from the locked file, got: $($r.Message)"
+    Assert-Match $r.Message '(used by another process|используется другим процессом|занят другим процессом)' "the failure must come from the locked file, got: $($r.Message)"
     Assert-Match ([System.IO.File]::ReadAllText($versioned)) 'old bundle' 'the versioned file was changed despite the failure.'
     Assert-Match ([System.IO.File]::ReadAllText($canonical)) 'old canonical' 'the canonical file was changed despite the failure.'
     Assert-Equal 2 @([System.IO.Directory]::GetFiles($plat, 'ipatool*')).Count
@@ -1428,6 +1428,45 @@ Test 'Localization: RU and EN have the same keys; every key used in XAML and GUI
     foreach ($m in [regex]::Matches($coreText, "'(Diag\.Hint\.[A-Za-z]+)'")) { [void]$used.Add($m.Groups[1].Value) }
     $missing = @($used | Where-Object { -not $ru.ContainsKey($_) } | Sort-Object)
     Assert-Equal 0 $missing.Count ("Missing keys: " + ($missing -join ', '))
+}
+
+Test 'Startup errors: problem detection, archive folders, messages (T-START)' {
+    . (Join-Path $appRoot 'src/Startup.ps1')
+    # Папка, куда можно писать, и куда нельзя (не существует); пробный файл не остаётся.
+    $w = Join-Path $TestRoot 'writable'; [void][System.IO.Directory]::CreateDirectory($w)
+    Assert-True (Test-DreddFolderWritable $w) 'Writable folder'
+    Assert-Equal 0 @(Get-ChildItem -LiteralPath $w -Force).Count 'Probe file removed'
+    Assert-False (Test-DreddFolderWritable (Join-Path $TestRoot 'no\such\folder')) 'Missing folder is not writable'
+
+    # Распаковка «на минутку»: проводник, WinRAR, 7-Zip. Обычная папка и папка в TEMP без признаков архива — нет.
+    $tmp = 'C:\Users\u\AppData\Local\Temp\'
+    Assert-True (Test-DreddRunFromArchive "${tmp}Temp1_IPA_PILOTDREDD_4.7.1_portable.zip\IPA_PILOTDREDD_4.7.1" $tmp) 'Explorer zip'
+    Assert-True (Test-DreddRunFromArchive "${tmp}Rar`$EXa1234.5678\IPA_PILOTDREDD" $tmp) 'WinRAR'
+    Assert-True (Test-DreddRunFromArchive "${tmp}7zO8A1B2C3D" $tmp) '7-Zip'
+    Assert-False (Test-DreddRunFromArchive 'C:\Users\u\Desktop\IPA_PILOTDREDD_4.7.1' $tmp) 'Desktop'
+    Assert-False (Test-DreddRunFromArchive "${tmp}IPADredd\abc" $tmp) 'Own temp folder'
+
+    # Отказ в доступе → ReadOnlyFolder, только если папка программы правда только для чтения.
+    $denied = New-Object System.Management.Automation.MethodInvocationException ('Exception calling "CreateDirectory"', (New-Object System.UnauthorizedAccessException "Access to the path 'C:\Users\X\Logs' is denied."))
+    Assert-Equal 'ReadOnlyFolder' (Get-DreddStartupProblem -Exception $denied -FolderWritable $false) 'Denied + read-only'
+    Assert-Equal 'Unknown' (Get-DreddStartupProblem -Exception $denied -FolderWritable $true) 'Denied elsewhere'
+    # XamlReader::Parse → MethodInvocationException с XamlParseException внутри (случай «неизвестный член TextBox.IsReadOnly»).
+    Add-Type -AssemblyName PresentationFramework
+    $xaml = New-Object System.Management.Automation.MethodInvocationException ('Exception calling "Parse"', (New-Object System.Windows.Markup.XamlParseException "Cannot set unknown member 'System.Windows.Controls.TextBox.IsReadOnly'."))
+    Assert-Equal 'BrokenDotNet' (Get-DreddStartupProblem -Exception $xaml) 'XAML'
+    Assert-Equal 'Unknown' (Get-DreddStartupProblem -Exception (New-Object System.IO.FileNotFoundException 'x')) 'Other'
+
+    # Тексты: версия, путь, FAQ, сырой текст обрезан; у предупреждения об архиве нет вопроса про FAQ.
+    $m = Get-DreddStartupMessage -Problem ReadOnlyFolder -Raw ('e' * 2000) -Version '4.7.1' -AppRoot 'C:\Users\App' -Language ru
+    Assert-Match $m 'C:\\Users\\App' 'Path'
+    Assert-Match $m 'Версия 4\.7\.1' 'Version'
+    Assert-Match $m 'FAQ' 'FAQ'
+    Assert-True ($m.Length -lt 1500) 'Raw text truncated'
+    Assert-NotMatch (Get-DreddStartupMessage -Problem FromArchive -Version '4.7.1' -AppRoot 'x' -Language en) 'FAQ' 'Archive warning has no FAQ question'
+    Assert-Match (Get-DreddStartupMessage -Problem BrokenDotNet -Version '' -Language en) 'Version \?' 'Unknown version'
+    Assert-Equal 'ru' (Get-DreddStartupLanguage 'uk') 'uk → ru'
+    Assert-Equal 'en' (Get-DreddStartupLanguage 'de') 'de → en'
+    Assert-Match (Get-DreddFaqUrl -Section 'программа-не-запускается') '^https://github\.com/.+FAQ\.md#%D0%BF' 'FAQ anchor encoded'
 }
 
 # Уборка
