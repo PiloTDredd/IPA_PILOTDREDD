@@ -208,6 +208,7 @@ function Update-DreddBatchItem {
     foreach ($b in $script:Batches.ToArray()) {
         if ($Udid -and $b.Udid -and $b.Udid -ne $Udid) { continue }
         if (-not (Set-DreddBatchItem -Batch $b -Id $AppId -State $State -Reason $Reason)) { continue }
+        $script:BatchItemMatched = $true
         if (Test-DreddBatchDone $b) {
             [void]$script:Batches.Remove($b)
             $script:BatchReports.Enqueue($b)
@@ -259,10 +260,13 @@ function Show-DreddBatchReport {
     $text = Format-DreddBatchReport $r
     $script:LastBatchReport = $title
     Add-DreddLog -Level $(if ($r.Failed) { 'Warning' } else { 'Success' }) -Area 'Install' -Message ($title + ' — ' + ($text -split "`n")[0])
+    # Окно свёрнуто или в другом окне — уведомление Windows (до диалога: он модальный).
+    Show-DreddSystemNotice -Title $title -Text (($text -split "`n")[0]) -Kind $(if ($r.Failed) { 'Warning' } else { 'Info' })
     $buttons = @(@{ Key = 'copy'; Text = (T 'Batch.Copy') })
     if ($r.Failed) { $buttons += @{ Key = 'retry'; Text = (TF 'Batch.Retry' @($r.Failed)) } }
     $buttons += @{ Key = 'ok'; Text = (T 'Common.OK'); Kind = 'Primary' }
-    $choice = Show-DreddDialog -Title $title -Message $text -Kind $(if ($r.Failed) { 'Warning' } else { 'Success' }) -Buttons $buttons
+    $message = if ($r.Installed -gt 0) { $text + "`n`n" + (T 'Install.FindHint') } else { $text }
+    $choice = Show-DreddDialog -Title $title -Message $message -Kind $(if ($r.Failed) { 'Warning' } else { 'Success' }) -Buttons $buttons
     switch ($choice) {
         'copy' { [System.Windows.Clipboard]::SetText(($title + "`n`n" + $text)) }
         'retry' {
@@ -384,6 +388,7 @@ function Start-DreddNextAutoInstall {
         param($r)
         $script:InstallTask = $null
         $job = $script:AutoInstallJob
+        $script:BatchItemMatched = $false   # Update-DreddBatchItem ставит $true, если приложение — часть пакета
         if ($r.Ok) {
             if ($job.Item) { Set-DreddQueueStatus $job.Item 'Installed' }
             # Сравнение с iPhone: только что установленное больше не «нет на iPhone».
@@ -392,13 +397,18 @@ function Start-DreddNextAutoInstall {
             }
             if (-not $job.Item) { Update-DreddBatchItem -AppId $job.AppId -Udid $job.Udid -State Installed }
             Add-DreddLog -Level Success -Area 'Install' -Message ("✔ {0} → {1}" -f $job.Name, $job.Device)
-            Show-DreddToast -Kind Success -Title (TF 'Install.Done' @($job.Name, $job.Device)) -AutoHideMs 5000 -Low
+            # Подсказка: iOS иногда кладёт приложение только в «Библиотеку приложений», не на экран «Домой».
+            Show-DreddToast -Kind Success -Title (TF 'Install.Done' @($job.Name, $job.Device)) -Text (T 'Install.FindHint') -AutoHideMs 8000 -Low
+            if (-not $script:BatchItemMatched) { Show-DreddSystemNotice -Title (TF 'Install.Done' @($job.Name, $job.Device)) -Text (T 'Install.FindHint') }
         } else {
             $txt = Get-DreddErrorText $r.ErrorKey $r.Message
             if ($job.Item) { $job.Item.Error = $txt; Set-DreddQueueStatus $job.Item 'InstallError' }
             else { Update-DreddBatchItem -AppId $job.AppId -Udid $job.Udid -State $(if ($r.ErrorKey -eq 'Err.Cancelled') { 'Cancelled' } else { 'Failed' }) -Reason $txt }
             Add-DreddLog -Level Error -Area 'Install' -Message ("✖ {0} → {1}: {2}" -f $job.Name, $job.Device, $txt)
-            if ($r.ErrorKey -ne 'Err.Cancelled') { Show-DreddToast -Kind Error -Title (TF 'Install.Failed' @($job.Name, $job.Device)) -Text $txt }
+            if ($r.ErrorKey -ne 'Err.Cancelled') {
+                Show-DreddToast -Kind Error -Title (TF 'Install.Failed' @($job.Name, $job.Device)) -Text $txt
+                if (-not $script:BatchItemMatched) { Show-DreddSystemNotice -Title (TF 'Install.Failed' @($job.Name, $job.Device)) -Text $txt -Kind Error }
+            }
         }
         Update-DevicesButtons
         Update-DownloadsHistory

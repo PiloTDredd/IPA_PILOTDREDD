@@ -321,6 +321,44 @@ function Open-DreddUrl {
     Start-Process -FilePath $Url
 }
 
+# ---------------- Уведомление Windows (4.7.1) ----------------
+# Когда долгое дело закончилось, а окно программы не активно: всплывающее уведомление Windows (значок в трее,
+# пока программа открыта) и мигание кнопки в панели задач. Окно активно — ничего: тост в окне и так виден.
+$script:NotifyIcon = $null
+$script:LastSystemNotice = $null
+
+function Show-DreddSystemNotice {
+    param([string]$Title, [string]$Text, [ValidateSet('Info', 'Warning', 'Error')][string]$Kind = 'Info')
+    if ($script:SelfTestMode) { $script:LastSystemNotice = $Title; return }
+    if (-not $script:Window -or $script:Window.IsActive -or $script:Closing) { return }
+    try {
+        $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper($script:Window)).Handle
+        [IPADredd.Gui.TaskbarFlash]::Flash($hwnd)
+    } catch { }
+    try {
+        if (-not $script:NotifyIcon) {
+            Add-Type -AssemblyName System.Drawing
+            $ni = New-Object System.Windows.Forms.NotifyIcon
+            $ni.Text = 'IPA PILOTDREDD'
+            $ni.Icon = if ($script:AppIconPath -and [System.IO.File]::Exists($script:AppIconPath)) { New-Object System.Drawing.Icon($script:AppIconPath) } else { [System.Drawing.SystemIcons]::Application }
+            $activate = { Safe {
+                if ($script:Window.WindowState -eq 'Minimized') { $script:Window.WindowState = 'Normal' }
+                [void]$script:Window.Activate()
+            } }
+            $ni.Add_BalloonTipClicked($activate)
+            $ni.Add_Click($activate)
+            # Значок убирается вместе с окном, иначе он «висит» в трее до наведения мыши.
+            $script:Window.Add_Closed({ if ($script:NotifyIcon) { $script:NotifyIcon.Visible = $false; $script:NotifyIcon.Dispose(); $script:NotifyIcon = $null } })
+            $script:NotifyIcon = $ni
+        }
+        $script:NotifyIcon.Visible = $true
+        $text = if ($Text) { $Text } else { ' ' }   # пустой текст ShowBalloonTip не принимает
+        if ($text.Length -gt 250) { $text = $text.Substring(0, 250) + '…' }
+        $script:NotifyIcon.ShowBalloonTip(10000, $Title, $text, [System.Windows.Forms.ToolTipIcon]::$Kind)
+        $script:LastSystemNotice = $Title
+    } catch { }
+}
+
 # ---------------- Форматирование ----------------
 
 function Format-DreddSize {

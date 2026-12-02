@@ -4,6 +4,27 @@ using System.ComponentModel;
 
 namespace IPADredd.Gui
 {
+    // Мигание кнопки окна в панели задач (4.7.1): пока окно не активно — до активации.
+    public static class TaskbarFlash
+    {
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+
+        const uint FLASHW_TRAY = 2, FLASHW_TIMERNOFG = 12;
+
+        public static void Flash(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) { return; }
+            FLASHWINFO f = new FLASHWINFO();
+            f.cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(FLASHWINFO));
+            f.hwnd = hwnd; f.dwFlags = FLASHW_TRAY | FLASHW_TIMERNOFG; f.uCount = 0; f.dwTimeout = 0;
+            FlashWindowEx(ref f);
+        }
+    }
+
     public abstract class Bindable : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;

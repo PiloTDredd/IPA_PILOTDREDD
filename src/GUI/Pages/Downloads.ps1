@@ -188,6 +188,18 @@ function Stop-DreddDownloadItem {
     Update-DownloadsButtons
 }
 
+$script:QueueRunStats = @{ Done = 0; Failed = 0 }
+
+function Send-DreddQueueNotice {
+    # Очередь загрузок опустела: «Загрузки завершены: скачано N, с ошибкой M» (если окно не активно).
+    $st = $script:QueueRunStats
+    if (($st.Done + $st.Failed) -eq 0) { return }
+    $title = T 'Queue.DoneTitle'
+    $text = if ($st.Failed -gt 0) { TF 'Queue.DoneTextFailed' @($st.Done, $st.Failed) } else { TF 'Queue.DoneText' @($st.Done) }
+    $script:QueueRunStats = @{ Done = 0; Failed = 0 }
+    Show-DreddSystemNotice -Title $title -Text $text -Kind $(if ($st.Failed -gt 0) { 'Warning' } else { 'Info' })
+}
+
 function Start-DreddNextDownload {
     if ($script:ActiveDownload) { return }
     $next = $script:Queue | Where-Object { $_.Status -eq 'Queued' } | Select-Object -First 1
@@ -254,7 +266,12 @@ function Start-DreddNextDownload {
         }
         Update-DownloadsHistory
         if ($r.Ok) { Start-DreddLibraryRefresh }
+        # Итог очереди для уведомления Windows: только «просто скачать» (установку на iPhone итожит пакет или установка).
+        if ($q -and -not $q.InstallUdid -and -not $r.Cancelled) {
+            if ($r.Ok) { $script:QueueRunStats.Done++ } else { $script:QueueRunStats.Failed++ }
+        }
         Start-DreddNextDownload
+        if (-not $script:ActiveDownload) { Send-DreddQueueNotice }
         Update-DownloadsTexts
     } -OnError {
         param($m)

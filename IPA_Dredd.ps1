@@ -413,6 +413,16 @@ if ($SelfTest -or $Screenshot) {
                 if (-not (& $wait { $script:LastBatchReport } 5000)) { $errors.Add('scenario: batch report not shown') }
                 elseif ($script:LastBatchReport -ne $expTitle) { $errors.Add("scenario: batch report title '$($script:LastBatchReport)'") }
                 if ($script:Batches.Count -ne 0) { $errors.Add('scenario: finished batch not removed') }
+                # Уведомление Windows (4.7.1): после пакета и когда опустела очередь «просто скачать».
+                if ($script:LastSystemNotice -ne $expTitle) { $errors.Add("scenario: batch system notice '$($script:LastSystemNotice)'") }
+                $script:LastSystemNotice = $null
+                $script:QueueRunStats = @{ Done = 2; Failed = 1 }
+                Send-DreddQueueNotice
+                if ($script:LastSystemNotice -ne (T 'Queue.DoneTitle')) { $errors.Add("scenario: queue system notice '$($script:LastSystemNotice)'") }
+                if ($script:QueueRunStats.Done -ne 0) { $errors.Add('scenario: queue stats not reset') }
+                $script:LastSystemNotice = $null
+                Send-DreddQueueNotice
+                if ($script:LastSystemNotice) { $errors.Add('scenario: empty queue run sent a notice') }
             }
             Hide-DreddToast
             # Wi-Fi: второе устройство только по сети.
