@@ -1,0 +1,64 @@
+name: Ошибка / не работает
+description: Программа не запускается, падает или что-то работает не так
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что пишете! Сначала загляните в **[Частые вопросы (FAQ)](https://github.com/PiloTDredd/IPA_PILOTDREDD/blob/main/docs/FAQ.md)** — там решения самых частых проблем: «Отказано в доступе», «Нельзя задать неизвестный член…», антивирус, iPhone не виден, вход в Apple ID.
+
+        **Не публикуйте** пароль, код 2FA, email Apple ID и файлы IPA (внутри IPA записан ваш Apple ID).
+  - type: dropdown
+    id: where
+    attributes:
+      label: Где проблема
+      options:
+        - Программа не запускается
+        - Вход в Apple ID
+        - iPhone не виден / не подключается
+        - Скачивание
+        - Установка на iPhone
+        - Другое
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что случилось
+      description: Что делали и что увидели. Скриншот ошибки можно вставить сюда (Ctrl+V).
+      placeholder: "Распаковал архив, запустил IPA_PILOTDREDD.exe — появилось окно с ошибкой…"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия IPA PILOTDREDD
+      description: Есть в названии архива или папки, например 4.7.0
+      placeholder: "4.7.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows
+      description: Win+R → winver → строка «Версия … (сборка ОС …)». Напишите, если это «облегчённая» сборка (Tiny10, LTSC-lite и т. п.)
+      placeholder: "Windows 11 23H2, сборка 22631"
+    validations:
+      required: true
+  - type: input
+    id: folder
+    attributes:
+      label: Куда распакована программа
+      description: Путь к папке программы — частая причина ошибок при запуске
+      placeholder: "C:\\Users\\Имя\\Desktop\\IPA_PILOTDREDD_4.7.0"
+  - type: input
+    id: iphone
+    attributes:
+      label: iPhone/iPad и версия iOS (если проблема с телефоном)
+      placeholder: "iPhone 13, iOS 18.1, по кабелю"
+  - type: textarea
+    id: report
+    attributes:
+      label: Отчёт «Диагностики» (если программа запускается)
+      description: «Диагностика» → «Экспорт отчёта…» — личных данных в нём нет. Вставьте текст или прикрепите файл.
+      render: text

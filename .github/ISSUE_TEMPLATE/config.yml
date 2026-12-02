@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Частые вопросы и проблемы (FAQ)
+    url: https://github.com/PiloTDredd/IPA_PILOTDREDD/blob/main/docs/FAQ.md
+    about: Решения частых проблем — загляните сюда до создания Issue.
