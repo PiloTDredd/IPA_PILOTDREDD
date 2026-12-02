@@ -42,10 +42,13 @@ function Get-DreddBundleVersion {
 function Get-DreddToolAssetPattern {
     # Архив ipatool-cpp для платформы: windows_amd64_ipatool-cpp.zip, macOS_arm64_ipatool-cpp.zip…
     # С 1.3.3 в имени есть версия: windows_amd64_ipatool-cpp-1.3.4.zip (в 1.3.3 лежали оба варианта).
+    # С 1.3.5 — версия впереди, платформа через дефис: ipatool-cpp-1.3.5-windows-amd64.zip (как exe внутри).
     param([Parameter(Mandatory)]$Context)
     $plat = [string]$Context.Platform.BinaryFolder
     if (-not $plat) { return '^$' }
-    return '^' + [regex]::Escape($plat) + '_ipatool-cpp(-\d+(\.\d+)+)?\.zip$'
+    $old = [regex]::Escape($plat) + '_ipatool-cpp(-\d+(\.\d+)+)?\.zip'
+    $new = 'ipatool-cpp-\d+(\.\d+)+-' + [regex]::Escape(($plat -replace '_', '-')) + '\.zip'
+    return '^(' + $old + '|' + $new + ')$'
 }
 
 function Get-DreddToolFileName {

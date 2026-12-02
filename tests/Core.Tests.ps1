@@ -624,7 +624,17 @@ Test 'Tool update: ipatool-cpp is checked in its own repo, the platform archive 
     $versioned = Test-DreddToolUpdate -Context $ctx -Fetch { '{"tag_name":"1.3.4","assets":[{"name":"linux_amd64_ipatool-cpp-1.3.4.zip","size":1,"browser_download_url":"https://e.com/l.zip","digest":"sha256:' + ('c' * 64) + '"},{"name":"' + $plat + '_ipatool-cpp-1.3.4.zip","size":1,"browser_download_url":"https://e.com/w.zip","digest":"sha256:' + ('d' * 64) + '"}]}' }.GetNewClosure()
     Assert-True $versioned.CanInstall "versioned archive name not recognised: $($versioned.Reason)"
     Assert-Equal "$($plat)_ipatool-cpp-1.3.4.zip" $versioned.Release.Asset.Name
-    $off = Test-DreddToolUpdate -Context $ctx -Fetch { throw 'The remote name could not be resolved' }
+    # С 1.3.5 версия впереди, платформа через дефис (ipatool-cpp-1.3.5-windows-amd64.zip); чужая платформа и
+    # «похожие» имена не подходят.
+    $p2 = $plat -replace '_', '-'
+    $v135 = Test-DreddToolUpdate -Context $ctx -Fetch { '{"tag_name":"1.3.5","assets":[{"name":"ipatool-cpp-1.3.5-linux-amd64.zip","size":1,"browser_download_url":"https://e.com/l.zip","digest":"sha256:' + ('c' * 64) + '"},{"name":"ipatool-cpp-1.3.5-' + $p2 + '.zip","size":1,"browser_download_url":"https://e.com/w.zip","digest":"sha256:' + ('d' * 64) + '"}]}' }.GetNewClosure()
+    Assert-True $v135.CanInstall "1.3.5 archive name not recognised: $($v135.Reason)"
+    Assert-Equal "ipatool-cpp-1.3.5-$p2.zip" $v135.Release.Asset.Name
+    $pattern = & (Get-Module IPADredd.Core) { param($c) Get-DreddToolAssetPattern $c } $ctx
+    foreach ($bad in "ipatool-cpp-1.3.5-linux-amd64.zip", "ipatool-cpp-$p2.zip", "ipatool-cpp-1.3.5-$p2.zip.sig", "x-ipatool-cpp-1.3.5-$p2.zip") {
+        Assert-False ($bad -match $pattern) "must not match: $bad"
+    }
+    $off =Test-DreddToolUpdate -Context $ctx -Fetch { throw 'The remote name could not be resolved' }
     Assert-False $off.Ok
 }
 
